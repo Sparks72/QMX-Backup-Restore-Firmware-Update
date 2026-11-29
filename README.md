@@ -1,8 +1,8 @@
 # QMX Backup / Restore & Firmware Update
 
-[![Launch the tool](https://img.shields.io/badge/%E2%96%B6%20LAUNCH%20THE%20TOOL-open%20in%20Chrome%20or%20Edge-2ea44f?style=for-the-badge)](https://sparks72.github.io/qmx-backup-restore/)
+[![Launch the tool](https://img.shields.io/badge/%E2%96%B6%20LAUNCH%20THE%20TOOL-open%20in%20Chrome%20or%20Edge-2ea44f?style=for-the-badge)](https://sparks72.github.io/QMX-Backup-Restore-Firmware-Update/)
 
-### ▶ [Open it now]([https://sparks72.github.io/qmx-backup-restore](https://sparks72.github.io/QMX-Backup-Restore-Firmware-Update/)
+### ▶ [Open it now](https://sparks72.github.io/QMX-Backup-Restore-Firmware-Update/)
 
 A browser tool for the QRP Labs **QMX / QMX+**. It backs up every setting and restores it intelligently, and it can carry out the whole firmware update. There's nothing to install or download: click the link above in **Chrome or Edge** (Windows, Mac, Linux or ChromeOS), plug in your QMX, and click **Connect**.
 
@@ -19,7 +19,7 @@ A browser tool for the QRP Labs **QMX / QMX+**. It backs up every setting and re
 
 ## How to use
 
-1. Connect the QMX by USB and open **[the tool](https://sparks72.github.io/qmx-backup-restore/)** in Chrome or Edge.
+1. Connect the QMX by USB and open **[the tool](https://sparks72.github.io/QMX-Backup-Restore-Firmware-Update/)** in Chrome or Edge.
 2. Close PuTTY or any other program that's using the QMX's COM port.
 3. Click **Connect** and pick the QMX's port.
 4. To update the firmware: **Update Firmware…**, then follow the steps in the window. If the QMX drive doesn't appear on the PC, switch the QMX off and on.
