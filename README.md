@@ -31,3 +31,11 @@ A browser tool for the QRP Labs **QMX / QMX+**. It backs up every setting and re
 - It's a single HTML file, so you can also download `index.html` and open it locally. Device names in the port picker show more clearly on the GitHub Pages version.
 
 73, Paul DJ0CU / G4ADF
+
+---
+
+## ☕ Support
+
+If this tool has been useful to you, you're welcome to buy me a coffee: **[paypal.me/PaulHarrison810](https://paypal.me/PaulHarrison810)**
+
+More of my free browser tools: **[sparks72.github.io](https://sparks72.github.io/)**
