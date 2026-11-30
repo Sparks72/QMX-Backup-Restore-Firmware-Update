@@ -560,16 +560,7 @@
       Use Chrome or Edge (desktop) and serve over https:// or localhost.
     </div>
 
-    <div class="field-row">
-      <label>Baud Rate</label>
-      <select id="baud">
-        <option value="115200" selected>115200</option>
-        <option value="57600">57600</option>
-        <option value="38400">38400</option>
-        <option value="19200">19200</option>
-        <option value="9600">9600</option>
-      </select>
-    </div>
+    <div class="field-row"><label>Connection</label><span style="opacity:.8">USB virtual COM port: no baud rate to set</span></div>
 
     <div class="field-row">
       <label>Inter-command delay (ms)</label>
@@ -784,7 +775,6 @@ const progressWrap = document.getElementById('progress-wrap');
 const progressBar  = document.getElementById('progress-bar');
 const progressLabel= document.getElementById('progress-label');
 const noSerial     = document.getElementById('no-serial');
-const baudSel      = document.getElementById('baud');
 const cmdDelayEl   = document.getElementById('cmd-delay');
 
 // Live inter-command delay (ms) — read before each operation
@@ -969,14 +959,14 @@ btnConnect.addEventListener('click', async () => {
   try {
     port = await navigator.serial.requestPort();
     await port.open({
-      baudRate: parseInt(baudSel.value),
+      baudRate: 115200,   // Web Serial needs a number to open the port; the radio is a USB virtual COM port and ignores it
       dataBits: 8,
       stopBits: 1,
       parity: 'none',
       flowControl: 'none'
     });
     startReader();
-    log('Port opened at ' + baudSel.value + ' baud — probing CAT mode…');
+    log('Port opened (USB) — probing CAT mode…');
 
     // ── CAT mode detection & recovery ──
     // Drain any startup chatter (terminal splash screen etc.) for 400ms
