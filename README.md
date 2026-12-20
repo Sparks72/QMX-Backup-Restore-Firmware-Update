@@ -14,8 +14,10 @@ A browser tool for the QRP Labs **QMX / QMX+**. It backs up every setting and re
   - goes into update mode through the QMX terminal menu (System → Update firmware), finding items by name rather than by counting key presses, because the menus remember their position and change between versions
   - never presses Enter on anything containing "factory" or "reset", and stops on anything unexpected
   - backs up first, then writes the firmware file straight onto the QMX drive
-  - **streamlined mode:** choose the firmware file and the tool does the rest, after a countdown with a STOP button; downgrades and re-installs get a warning and a longer countdown
+  - **streamlined mode:** choose the firmware file, then click the big **START UPDATE** button and the tool does the rest; choosing the file alone never starts anything, and downgrades and re-installs get a warning
 - **Save terminal capture:** records exactly what the radio sent, for bug reports.
+- **Safe when the QMX crashes or hangs:** if the QMX stops answering or drops off USB during a read or restore, the tool stops within seconds instead of waiting for ever, names the setting it was reading or writing, and leaves that setting out next time so the rest can still be restored. It reconnects by itself when the QMX is back.
+- **Leaves out settings with known firmware bugs**, at present *Extended WSPR* (its new No / Yes / Type-2 only list can crash the QMX until QRP Labs' fix). Untick **Leave out settings that can crash the QMX** to include them again.
 
 ## How to use
 

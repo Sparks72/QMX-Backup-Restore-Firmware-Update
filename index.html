@@ -534,13 +534,20 @@
   .fw-warn { color: var(--warn); font-size: 12px; line-height: 1.5; }
   .fw-err  { color: var(--err);  font-size: 12px; line-height: 1.5; }
   #fw-entry { background: var(--bg); color: var(--text); border: 1px solid var(--border); font-family: var(--font-mono); padding: 4px; }
+  /* V35: settings left out because they can crash the QMX */
+  .risky-opt { display: flex; gap: 8px; align-items: center; margin: 8px 0 2px; font-size: 13px; cursor: pointer; }
+  .risky-opt input { width: 18px; height: 18px; }
+  .risky-list { font-size: 12px; opacity: .85; line-height: 1.45; margin-bottom: 6px; }
+  .risky-list button { font-size: 12px; padding: 2px 8px; margin-top: 4px; }
+  .fw-manual li { margin: 6px 0; }
+  .fw-manual .btn-row { align-items: center; margin-top: 6px; }
 </style>
 </head>
 <body>
 
 <header>
   <h1>QMX</h1>
-  <span class="sub">CAT Backup / Restore &nbsp;·&nbsp; V33 Smart Restore + Firmware Update &nbsp;·&nbsp; fw 1.03 / 1.04_004 (GP·SR·BN·grid·HW-guard)</span>
+  <span class="sub">CAT Backup / Restore &nbsp;·&nbsp; V35 Smart Restore + Firmware Update &nbsp;·&nbsp; fw 1.03 / 1.04_004 (GP·SR·BN·grid·HW-guard)</span>
   <span class="badge">G4ADF / DJ0CU</span>
   <div style="margin-left:auto;display:flex;align-items:center;gap:6px">
     <button id="btn-font-down" title="Decrease font size" style="background:none;border:1px solid var(--dim);color:var(--label);width:28px;height:26px;border-radius:4px;cursor:pointer;font-size:14px;line-height:1">A−</button>
@@ -593,6 +600,8 @@
 
     <div class="section-sep">Restore</div>
     <button class="btn" id="btn-restore-file" disabled>▲ Restore from File…</button>
+    <label class="risky-opt"><input type="checkbox" id="risky-skip" checked> Leave out settings that can crash the QMX</label>
+    <div id="risky-list" class="risky-list"></div>
     <input type="file" id="file-input" accept=".json" style="display:none">
 
     <div class="section-sep">Edit</div>
@@ -650,13 +659,13 @@
     <div class="fw-step">
       <label class="fw-switch"><input type="checkbox" id="fw-ask" checked><span class="track"><span class="knob"></span></span><span class="state"></span><b>Ask before each step</b></label>
       <p class="fw-info" id="fw-ask-info"></p>
-      <div id="fw-count" style="display:none;margin-top:12px;padding:14px 16px;border:2px solid var(--glow);border-radius:6px;background:var(--bg);align-items:center;gap:16px">
-        <div id="fw-count-num" style="font-size:44px;font-weight:bold;line-height:1;min-width:1.6em;text-align:center;color:var(--glow)">5</div>
-        <div style="flex:1">
+      <div id="fw-count" style="display:none;margin-top:12px;padding:14px 16px;border:2px solid var(--glow);border-radius:6px;background:var(--bg);align-items:center;gap:16px;flex-wrap:wrap">
+        <div style="flex:1;min-width:240px">
           <div id="fw-count-what" style="font-size:15px;line-height:1.4"></div>
-          <div class="fw-info" style="margin-top:4px">seconds until the update starts</div>
+          <div class="fw-info" style="margin-top:4px">Nothing happens until you click START UPDATE.</div>
         </div>
-        <button class="btn" id="fw-count-stop" style="font-size:16px;padding:10px 22px;border-width:2px">✋ STOP</button>
+        <button class="btn primary" id="fw-start" style="font-size:20px;padding:14px 30px;border-width:2px">▶ START UPDATE</button>
+        <button class="btn" id="fw-count-stop" style="font-size:16px;padding:10px 22px;border-width:2px">✕ Not now</button>
       </div>
       <div id="fw-go-prog" style="display:none;margin-top:10px">
         <div style="height:10px;border:1px solid var(--glow);border-radius:5px;overflow:hidden;background:var(--bg)">
@@ -702,13 +711,14 @@
         <button class="btn" id="fw-auto-cancel" style="display:none">Stop waiting</button>
       </div>
       <div class="fw-info" id="fw-auto-state"></div>
-      <p><b>Manual (always works):</b></p>
-      <ol>
-        <li>Click <b>Release serial port</b> below, because the radio drops its serial port when it reboots.</li>
-        <li>On the QMX, select the <b>Update firmware</b> menu item. At "Sure? Click Tune", press the TUNE knob (manual section 5.20).</li>
-        <li>The QMX reboots and shows up on the PC as a USB flash drive. If it doesn't, switch the QMX off and on.</li>
+      <p><b>Manual (always works):</b> you start the update on the radio yourself.</p>
+      <ol type="a" class="fw-manual">
+        <li><b>Let go of the serial port</b>, because the QMX drops it when it restarts:
+          <div class="btn-row"><button class="btn" id="fw-release">⏏ Release serial port</button><span id="fw-rel-state" style="color:var(--glow);font-weight:bold"></span></div></li>
+        <li><b>On the QMX:</b> open the menu and go to <b>System</b> → <b>Update firmware</b>, then select it. The display asks "Sure? Click Tune": press the <b>TUNE</b> knob (QMX manual, section 5.20).</li>
+        <li>The QMX restarts and appears on the PC as a <b>USB drive</b>. If no drive appears within about 10 seconds, switch the QMX off and on.</li>
+        <li>Go on with <b>step 4</b> below.</li>
       </ol>
-      <div class="btn-row"><button class="btn" id="fw-release">⏏ Release serial port</button></div>
     </div>
 
     <div class="fw-step">
@@ -752,6 +762,80 @@ let rxReject = null;
 let rxTimer = null;
 let savedData = null;
 let busy = false;
+// ── V35: what the tool is doing with the QMX right now, so a crash or a lost connection can name the setting ──
+let jobStep = null;      // { phase: 'reading' | 'writing', name, path, value, cmd }
+let lastCmdSent = '';
+let qmxFw = '';          // firmware version last read from the radio
+function setJobStep(phase, name, path, value) { jobStep = { phase, name, path, value, cmd: '', cmds: [] }; }
+function stepText(st = jobStep) {
+  if (!st) return '';
+  return st.phase === 'writing' ? `writing "${st.name}" = ${st.value}` : `reading "${st.name}"`;
+}
+function stalledError(msg) { const e = new Error(msg); e.stalled = true; return e; }
+
+// Settings that can crash the QMX. Known firmware bugs, plus every setting during which the QMX
+// crashed, stopped answering or left USB here before (kept in this browser). They are neither read
+// nor written while "Leave out settings that can crash the QMX" is ticked.
+const KNOWN_FW_BUGS = [
+  { leaf: 'extended wspr', name: 'Extended WSPR', reason: 'known QMX firmware bug: the list changed from Disabled/Enabled to No/Yes/Type-2 only, and the firmware does not allocate room for the third entry – it can crash the QMX (QRP Labs is fixing it)' },
+];
+const CRASH_KEY = 'qmx-crash-settings';
+function crashList() { try { return JSON.parse(localStorage.getItem(CRASH_KEY) || '[]'); } catch (e) { return []; } }
+function saveCrashList(l) { try { localStorage.setItem(CRASH_KEY, JSON.stringify(l)); } catch (e) {} renderRiskyList(); }
+function normName(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+function leafOf(s) { const parts = String(s || '').split('|'); return normName(parts[parts.length - 1]); }
+function riskySkipOn() { const el = document.getElementById('risky-skip'); return !el || el.checked; }
+/** why this setting is left out, or null. name: the leaf name; path: the named menu path */
+function riskyReason(name, path) {
+  if (!riskySkipOn()) return null;
+  const leaf = normName(name);
+  const bug = KNOWN_FW_BUGS.find(b => b.leaf === leaf); if (bug) return bug.reason;
+  const c = crashList().find(c => normName(c.path) === normName(path) || (!c.path && normName(c.name) === leaf));
+  return c ? `the QMX stopped while ${c.phase === 'writing' ? 'writing' : 'reading'} it on ${c.date} (firmware ${c.fw || '?'})` : null;
+}
+function rememberCrash(st) {
+  if (!st || !st.path) return;
+  const l = crashList().filter(c => normName(c.path) !== normName(st.path));
+  l.push({ path: st.path, name: st.name, phase: st.phase, value: st.value, fw: qmxFw, date: new Date().toLocaleString() });
+  saveCrashList(l);
+}
+function forgetCrash(path) { saveCrashList(crashList().filter(c => normName(c.path) !== normName(path))); }
+function renderRiskyList() {
+  const el = document.getElementById('risky-list'); if (!el) return;
+  const items = KNOWN_FW_BUGS.map(b => `• ${b.name} – known QMX firmware bug`)
+    .concat(crashList().map(c => `• ${escHtml(c.name)} – the QMX stopped while ${c.phase} it (${escHtml(c.date)})`));
+  el.innerHTML = items.join('<br>') + (crashList().length ? '<br><button class="btn" id="risky-forget">Forget the settings that stopped the QMX</button>' : '');
+  const b = document.getElementById('risky-forget');
+  if (b) b.onclick = () => { if (confirm('Try these settings again in the next read and restore?')) saveCrashList([]); };
+}
+/** The QMX answers a simple question (FA;) – false if it has crashed or hung. */
+let probing = false;
+async function qmxAlive() { probing = true; try { return await qmxAlive1(); } finally { probing = false; } }
+async function qmxAlive1() {
+  for (let i = 0; i < 3; i++) {
+    try { const r = await cat('FA;', true, 600); if (r) return true; }
+    catch (e) { if (e.catError) return true; if (e.stalled || isLost(e)) return false; }
+    await delay(800);
+  }
+  return false;
+}
+/** The QMX crashed, hung or left USB during a job: name the setting, remember it, tell the user once. */
+function reportJobCrash(how) {
+  const st = jobStep; if (st && st.reported) return;
+  if (!st) { logErr(`The QMX ${how}.`); return; }
+  st.reported = true;
+  const where = stepText(st);
+  logErr(`The QMX ${how} while ${where}.`);
+  if (st.path) logErr(`   Menu path: ${st.path}${st.cmds && st.cmds.length ? '   ·   last command' + (st.cmds.length > 1 ? 's' : '') + ' sent: ' + st.cmds.join('  then  ') : ''}`);
+  if (st.path) {
+    rememberCrash(st);
+    logErr(`   This setting will be left out of the next read and restore. Untick "Leave out settings that can crash the QMX" to include it again.`);
+  }
+  setTimeout(() => alert(`The QMX ${how} while ${where}.\n\n` +
+    (st.path ? `Menu path: ${st.path}\n\nThis setting will be left out of the next read and restore, so the rest can still be done. Please report it to QRP Labs.\n\n` : '') +
+    `If the QMX does not come back by itself, switch it off and on (or unplug and plug in the USB cable).`), 50);
+}
+
 
 // ── DOM refs ──
 const dot          = document.getElementById('dot');
@@ -760,6 +844,7 @@ const btnConnect   = document.getElementById('btn-connect');
 const btnDisconnect= document.getElementById('btn-disconnect');
 const btnBackup    = document.getElementById('btn-backup');
 const btnRestoreFile = document.getElementById('btn-restore-file');
+renderRiskyList();   // V35: show which settings are left out
 const fileInput    = document.getElementById('file-input');
 const btnSave      = document.getElementById('btn-save');
 const btnWriteEdits = document.getElementById('btn-write-edits');
@@ -955,9 +1040,13 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
-btnConnect.addEventListener('click', async () => {
+btnConnect.addEventListener('click', () => connectFlow(null));
+let lastQmx = null;          // V34: the USB identity of the QMX last connected, to reconnect to it by itself
+let autoReconnect = false;   // V34: set when the QMX left USB (restart / firmware update)
+async function connectFlow(givenPort) {
   try {
-    port = await navigator.serial.requestPort();
+    port = givenPort || await navigator.serial.requestPort();
+    try { lastQmx = port.getInfo(); } catch (e) {}
     await port.open({
       baudRate: 115200,   // Web Serial needs a number to open the port; the radio is a USB virtual COM port and ignores it
       dataBits: 8,
@@ -997,10 +1086,47 @@ btnConnect.addEventListener('click', async () => {
       setConnected('connected');
     }
   } catch(e) {
+    if (givenPort) { port = null; logErr('Reconnect failed: ' + e.message + ' – press Connect'); toast('The QMX is back, but reconnecting failed – press Connect', true); setConnected('disconnected'); return; }
+    if (e.name === 'NotFoundError') { port = null; return; }     // the port chooser was closed
     logErr('Connect failed: ' + e.message);
     toast('Connection failed', true);
   }
-});
+}
+
+// ── V34: the QMX leaving and coming back on USB, at any time ──
+// The QMX restarts after a firmware update (and when switched off and on). The old port is then gone for good:
+// the tool lets go of it at once, says why, and reconnects by itself when the same QMX appears again.
+async function portLost(reason) {
+  if (!port) return;
+  const wasBusy = busy;
+  const stalled = reason === 'not answering';
+  if (wasBusy && jobStep) reportJobCrash(stalled ? 'stopped answering' : 'left USB');   // V35: say which setting was being read or written
+  try { await Promise.race([closePort(), delay(1500)]); } catch (e) {}   // V35: a hung QMX must not hold the close up
+  port = null; termTap = null;
+  setConnected('disconnected');
+  autoReconnect = true;
+  if (stalled) log('The QMX is not answering, so the tool let go of it. Switch the QMX off and on (or unplug and plug in the USB cable) – the tool reconnects by itself when it is back.', 'log-err');
+  else log('The QMX left USB' + (reason ? ' (' + reason + ')' : '') + ' – this is normal while it restarts, e.g. after a firmware update. ' +
+      'The tool reconnects by itself when the QMX is back.', 'log-info');
+  toast(stalled ? 'The QMX is not answering – switch it off and on; the tool reconnects by itself' : wasBusy ? 'The QMX left USB during a job – the job stopped. It reconnects when the QMX is back.' : 'The QMX restarted – reconnecting when it is back', stalled);
+}
+function isLost(e) { return /device has been lost|device was lost|NetworkError|Port not open|Port closed/i.test((e && e.message || '') + ' ' + (e && e.name || '')); }
+if ('serial' in navigator) {
+  navigator.serial.addEventListener('disconnect', e => { if (port && e.target === port && !fwTermRunning && !fwAutoRunning) portLost('restart or firmware update'); });
+  navigator.serial.addEventListener('connect', e => {
+    const p = e.target;
+    if (port || !autoReconnect || !lastQmx) return;
+    let info = {}; try { info = p.getInfo(); } catch (x) {}
+    if (info.usbVendorId !== lastQmx.usbVendorId || info.usbProductId !== lastQmx.usbProductId) return;
+    log('The QMX is back on USB – reconnecting…', 'log-info');
+    setTimeout(async () => {                 // give it a moment to finish starting up
+      if (port) return;
+      autoReconnect = false;
+      await connectFlow(p);
+      if (port) toast('The QMX is back and reconnected' + (radioIdent && radioIdent.fw ? ' – firmware ' + radioIdent.fw : ''));
+    }, 2500);
+  });
+}
 
 // ── Enable force-CAT button when connected ──
 function updateForceCATBtn() {
@@ -1271,7 +1397,7 @@ async function closePort() {
   try { if (writer) { writer.releaseLock(); writer = null; } } catch(e) {}
 
   // Cancel reader — releaseLock is called inside the read loop's finally block
-  try { if (reader) { reader.cancel(); } } catch(e) {}
+  try { if (reader) { reader.cancel().catch(() => {}); } } catch(e) {}   // V34: a vanished QMX rejects this – nothing to report
 
   // Give the read loop a moment to exit and release the lock naturally
   await delay(80);
@@ -1319,6 +1445,7 @@ async function startReader() {
         }
       } catch(e) {
         if (rxReject) { const r = rxReject; rxResolve = null; rxReject = null; r(e); }
+        if (isLost(e) && !closing && !fwTermRunning && !fwAutoRunning) { setTimeout(() => portLost('connection lost'), 0); break; }
       } finally {
         try { reader.releaseLock(); } catch(e) {}
         reader = null;
@@ -1333,10 +1460,16 @@ async function sendCAT(cmd, waitResp = true, timeoutMs = 150) {
   const enc = new TextEncoder();
   const writable = port.writable;
   writer = writable.getWriter();
+  lastCmdSent = cmd; if (jobStep && !probing) { jobStep.cmd = cmd; jobStep.cmds = jobStep.cmds.concat(cmd).slice(-2); }
+  // V35: a QMX that has crashed but is still on USB stops taking data, and the write would wait for ever
+  let stallT;
+  const w = writer.write(enc.encode(cmd)); // CAT only — NO CR/LF (CR triggers terminal mode on QMX)
+  w.catch(() => {});
   try {
-    await writer.write(enc.encode(cmd)); // CAT only — NO CR/LF (CR triggers terminal mode on QMX)
+    await Promise.race([w, new Promise((_, rej) => { stallT = setTimeout(() => rej(stalledError('the QMX stopped taking data (nothing accepted for 3 seconds)')), 3000); })]);
   } finally {
-    writer.releaseLock();
+    clearTimeout(stallT);
+    try { writer.releaseLock(); } catch (e) {}
     writer = null;
   }
   logTx(cmd);
@@ -1553,6 +1686,14 @@ async function crawlMenus(onProgress, cmdDelay = 5) {
       } else if (item.type === 1 || item.type === 6) {
         // Application/action or Info — no storable value
       } else {
+        // V35: leave out settings that can crash the QMX
+        const why = riskyReason(item.name, namedPath);
+        if (why) {
+          log(`"${namedPath}" not read – ${why}`, 'log-err');
+          results.push({ indexPath: path, namedPath, setPath, name: item.name, type: item.type, value: null, unavailable: true, leftOut: true });
+          idx++; continue;
+        }
+        setJobStep('reading', item.name, namedPath);
         // Leaf: get value using index path (faster/unambiguous)
         const val = await mmGet(path);
         results.push({
@@ -1592,6 +1733,7 @@ async function crawlMenus(onProgress, cmdDelay = 5) {
         const safeSetPath  = isNumericName
           ? `${gridSetPath}|${row.idx}[${col}]`
           : `${gridSetPath}|${row.name}[${col}]`;
+        setJobStep('reading', `${gridName} / ${row.name} [band ${col}]`, namedSetPath);
         const val = await mmGet(accessPath);
         gridResults.push({
           indexPath:  accessPath,
@@ -1609,6 +1751,8 @@ async function crawlMenus(onProgress, cmdDelay = 5) {
   }
 
   await crawlLevel('', '', '', 0);
+  // V35: an empty answer also ends a menu list – make sure it was the end and not a QMX that stopped answering
+  if (!(await qmxAlive())) throw stalledError('the QMX stopped answering');
   return results;
 }
 
@@ -1644,7 +1788,7 @@ btnBackup.addEventListener('click', async () => {
     // ── Firmware & model ──
     setProgress(2, 'Reading firmware version…');
     const vn = await cat('VN;');
-    backup.meta.firmware = vn.startsWith('VN') ? vn.slice(2) : vn;
+    backup.meta.firmware = vn.startsWith('VN') ? vn.slice(2) : vn; qmxFw = backup.meta.firmware;
     log('Firmware: ' + backup.meta.firmware);
 
     const om = await cat('OM;');
@@ -1785,12 +1929,14 @@ btnBackup.addEventListener('click', async () => {
     log('✓ Read complete — nothing saved to file yet; use "Save Backup as JSON" to archive it');
 
   } catch(e) {
-    logErr('Read failed: ' + e.message);
-    toast('Read failed: ' + e.message, true);
+    if (e.stalled) { reportJobCrash('stopped answering'); await portLost('not answering'); }
+    else if (isLost(e)) { reportJobCrash('left USB'); logErr('Read stopped: the QMX is no longer on USB. Reconnecting when it is back.'); await portLost('during reading'); }
+    else { logErr('Read failed: ' + e.message); toast('Read failed: ' + e.message, true); }
   } finally {
+    jobStep = null;
     busy = false;
-    setConnected('connected');
-    btnBackup.disabled = false;
+    setConnected(port ? 'connected' : 'disconnected');
+    btnBackup.disabled = !port;
     setTimeout(hideProgress, 2000);
   }
 });
@@ -1841,7 +1987,7 @@ fileInput.addEventListener('change', async () => {
   logSection('Pre-restore scan (live menu crawl)');
 
   let liveFw = '?', liveChip = null;
-  try { const vn = await cat('VN;'); liveFw = vn.startsWith('VN') ? vn.slice(2) : vn; } catch(e) {}
+  try { const vn = await cat('VN;'); liveFw = vn.startsWith('VN') ? vn.slice(2) : vn; qmxFw = liveFw; } catch(e) {}
   try { const ui = await cat('UI;'); liveChip = ui.startsWith('UI') ? ui.slice(2) : ui; } catch(e) {}
   log(`Radio firmware: ${liveFw}  ·  Backup firmware: ${backup.meta?.firmware || 'unknown'}`);
 
@@ -1882,10 +2028,18 @@ fileInput.addEventListener('change', async () => {
     }
     log(`Live scan complete — ${liveItems.length} items on radio`);
   } catch(e) {
+    if (e.stalled || isLost(e)) {
+      reportJobCrash(e.stalled ? 'stopped answering' : 'left USB');
+      await portLost(e.stalled ? 'not answering' : 'during the restore scan');
+      busy = false; jobStep = null; setConnected(port ? 'connected' : 'disconnected');
+      btnBackup.disabled = !port; btnRestoreFile.disabled = false; await hideLoading();
+      toast('Restore stopped before writing anything – see the log', true);
+      return;
+    }
     logErr('Live scan failed: ' + e.message);
     await hideLoading();
     if (!confirm('Live scan of the QMX failed.\nFall back to a blind restore (write everything)?')) {
-      busy = false; setConnected('connected');
+      busy = false; setConnected(port ? 'connected' : 'disconnected');
       btnBackup.disabled = false; btnRestoreFile.disabled = false;
       return;
     }
@@ -1900,7 +2054,8 @@ fileInput.addEventListener('change', async () => {
     typeChanged:[],   // path exists but type differs — unsafe to write
     fresh:      [],   // on radio, not in backup — left untouched
     hwIdentity: [],   // Band version — NEVER written; { name, liveVal, value }
-    hwSkipped:  []    // hardware-dependent, skipped for manual review; { name, liveVal, value, reason }
+    hwSkipped:  [],   // hardware-dependent, skipped for manual review; { name, liveVal, value, reason }
+    riskySkipped: []  // V35: can crash the QMX – left out; { name, path, value, reason }
   };
   const scanOk = liveMap.size > 0;
 
@@ -1930,6 +2085,9 @@ fileInput.addEventListener('change', async () => {
       if (!item.namedPath || item.value === null || item.unavailable) continue;
       if (item.type === 1 || item.type === 6) continue;
       if (item.namedPath.startsWith('Band config.')) continue;
+
+      // ── V35: settings that can crash the QMX are left out
+      { const why = riskyReason(item.name, item.namedPath); if (why) { plan.riskySkipped.push({ name: item.name, path: item.namedPath, value: item.value, reason: why }); continue; } }
 
       // ── V21 guard 1: "Band version" is NEVER written. An MM Set on it
       //    silently re-identifies the radio's hardware variant (manual says
@@ -2078,6 +2236,7 @@ fileInput.addEventListener('change', async () => {
       if (!item.namedPath || item.value === null || item.unavailable) continue;
       if (item.type === 1 || item.type === 6) continue;
       if (item.namedPath.startsWith('Band config.')) continue;
+      { const why = riskyReason(item.name, item.namedPath); if (why) { plan.riskySkipped.push({ name: item.name, path: item.namedPath, value: item.value, reason: why }); continue; } }
       if (isHwIdentityLeaf(item.name)) {
         log(`"${item.name}" is never written by restore (hardware identity) — skipped`, 'log-info');
         continue;
@@ -2149,6 +2308,10 @@ fileInput.addEventListener('change', async () => {
       }
     }
 
+    if (plan.riskySkipped.length) {
+      logSection('Left out – these settings can crash the QMX');
+      for (const r of plan.riskySkipped) log(`⚠ ${r.path}: backup "${r.value}" — NOT written: ${r.reason}. Set it by hand on the radio if needed.`, 'log-err');
+    }
     await hideLoading();
     const writeCount = plan.menuWrites.length + plan.bandWrites.length;
     const diffList = allWrites.slice(0, 10)
@@ -2162,6 +2325,10 @@ fileInput.addEventListener('change', async () => {
       (plan.hwSkipped.length
         ? `\n⚠ ${plan.hwSkipped.length} hardware-dependent setting(s) skipped — CHECK MANUALLY after restore:\n` +
           plan.hwSkipped.map(h => `    • ${h.name}: staying "${h.liveVal}" (backup: "${h.value}")`).join('\n') + '\n'
+        : '') +
+      (plan.riskySkipped.length
+        ? `\n⚠ ${plan.riskySkipped.length} setting(s) left out because they can crash the QMX – set by hand if needed:\n` +
+          plan.riskySkipped.map(r => `    • ${r.name} (backup: "${r.value}")`).join('\n') + '\n'
         : '');
     if (!confirm(
 `Pre-restore scan complete (radio fw ${liveFw}):
@@ -2178,7 +2345,7 @@ ${otherRadioNote}${hwNote}${(plan.bandsMatched && (plan.bandsSkipped.length || p
   ${plan.fresh.length} new on this firmware — left untouched
 
 Details are in the log. Proceed with restore?`)) {
-      busy = false; setConnected('connected');
+      busy = false; setConnected(port ? 'connected' : 'disconnected');
       btnBackup.disabled = false; btnRestoreFile.disabled = false;
       log('Restore cancelled by user after scan.', 'log-info');
       switchTab('log');
@@ -2209,7 +2376,8 @@ Details are in the log. Proceed with restore?`)) {
     rxBuf = '';
   }
 
-  async function mmSetVerify(setCmd, getCmd, expected, label) {
+  async function mmSetVerify(setCmd, getCmd, expected, label, path) {
+    setJobStep('writing', label, path || setCmd.replace(/^MM|=.*$/g, ''), expected);
     try {
       await cat(setCmd, true, 30);   // Set — 30ms catches ?; only
       await delay(cmdDelay);
@@ -2230,6 +2398,9 @@ Details are in the log. Proceed with restore?`)) {
 
       if (got.toLowerCase() === exp.toLowerCase()) {
         ok++;
+        if (path && crashList().some(c => normName(c.path) === normName(path))) { forgetCrash(path); log(`${label}: written without trouble this time – taken off the list of settings that stopped the QMX`, 'log-info'); }
+      } else if (got === '' && !(await qmxAlive())) {
+        throw stalledError('the QMX stopped answering');   // V35: no answer at all – crashed or hung
       } else if (got === '' || isVT100(got)) {
         // Still garbage after resync — count as ok since Set didn't error
         log(`${label}: readback unclear after resync — assuming ok`, 'log-info');
@@ -2239,7 +2410,8 @@ Details are in the log. Proceed with restore?`)) {
         mismatch++;
       }
     } catch(e) {
-      if (e.catError) { log(`${label}: not supported — skipped`, 'log-info'); skip++; }
+      if (e.stalled || isLost(e)) throw e;   // V35: stop the restore and name this setting
+      if (e.catError) { log(`${label}: the QMX refused "${expected}" (?;) — skipped`, 'log-err'); skip++; }
       else { logErr(`${label}: ${e.message}`); fail++; }
     }
   }
@@ -2256,6 +2428,7 @@ Details are in the log. Proceed with restore?`)) {
       if (!entry || entry.value === null) continue;
       done++;
       setProgress(Math.round(done / total * 100), `Restoring ${key}…`);
+      setJobStep('writing', key, '', entry.value);
       try {
         const cmd = buildStdSet(key, entry.value);
         if (cmd) {
@@ -2265,6 +2438,7 @@ Details are in the log. Proceed with restore?`)) {
           ok++;
         }
       } catch(e) {
+        if (e.stalled || isLost(e)) throw e;
         if (e.catError) { log(`${key}: not supported — skipped`, 'log-info'); skip++; }
         else { logErr(`${key}: ${e.message}`); fail++; }
       }
@@ -2276,6 +2450,7 @@ Details are in the log. Proceed with restore?`)) {
       if (!entry || entry.value === null || !entry.set) continue;
       done++;
       setProgress(Math.round(done / total * 100), `Restoring ${key}…`);
+      setJobStep('writing', key, '', entry.value);
       try {
         const cmd = entry.set.replace('{v}', entry.value);
         await cat(cmd, true, 30);
@@ -2283,6 +2458,7 @@ Details are in the log. Proceed with restore?`)) {
         log(`Restored ${key} = ${entry.value}`);
         ok++;
       } catch(e) {
+        if (e.stalled || isLost(e)) throw e;
         if (e.catError) { log(`${key}: not supported — skipped`, 'log-info'); skip++; }
         else { logErr(`${key}: ${e.message}`); fail++; }
       }
@@ -2293,7 +2469,7 @@ Details are in the log. Proceed with restore?`)) {
     for (const w of plan.bandWrites) {
       done++;
       setProgress(Math.round(done / total * 100), w.label + '…');
-      await mmSetVerify(`MM${w.setPath || w.path}=${w.value};`, `MM${w.setPath || w.path};`, w.value, w.label);
+      await mmSetVerify(`MM${w.setPath || w.path}=${w.value};`, `MM${w.setPath || w.path};`, w.value, w.label, w.path);
     }
 
     // ── Menu items — only entries that differ from the live radio ──
@@ -2301,7 +2477,7 @@ Details are in the log. Proceed with restore?`)) {
     for (const w of plan.menuWrites) {
       done++;
       setProgress(Math.round(done / total * 100), `Menu: ${w.name}…`);
-      await mmSetVerify(`MM${w.setPath || w.path}=${w.value};`, `MM${w.setPath || w.path};`, w.value, w.name + (w.remapped ? ' (remapped)' : ''));
+      await mmSetVerify(`MM${w.setPath || w.path}=${w.value};`, `MM${w.setPath || w.path};`, w.value, w.name + (w.remapped ? ' (remapped)' : ''), w.path);
     }
 
     setProgress(100, `Restore complete — ${ok} written, ${unchanged} already matched`);
@@ -2312,6 +2488,10 @@ Details are in the log. Proceed with restore?`)) {
       log(`  Firmware delta: ${plan.obsolete.length} obsolete in backup, ${plan.fresh.length} new on radio — see scan section above`, 'log-info');
     if (plan.hwIdentity.length)
       log(`  ⛔ "Band version" was NOT changed (radio: "${plan.hwIdentity[0].liveVal}", backup: "${plan.hwIdentity[0].value}").`, 'log-err');
+    if (plan.riskySkipped.length) {
+      log(`  ⚠ ${plan.riskySkipped.length} setting(s) left out because they can crash the QMX — set them by hand if needed:`, 'log-err');
+      for (const r of plan.riskySkipped) log(`     • ${r.path}: backup had "${r.value}"`, 'log-err');
+    }
     if (plan.hwSkipped.length) {
       log(`  ⚠ ${plan.hwSkipped.length} hardware-dependent setting(s) were skipped — verify these on the radio now:`, 'log-err');
       for (const h of plan.hwSkipped)
@@ -2326,12 +2506,14 @@ Details are in the log. Proceed with restore?`)) {
     switchTab('log');
 
   } catch(e) {
-    logErr('Restore failed: ' + e.message);
-    toast('Restore failed: ' + e.message, true);
+    if (e.stalled) { reportJobCrash('stopped answering'); await portLost('not answering'); switchTab('log'); }
+    else if (isLost(e)) { reportJobCrash('left USB'); logErr('Restore stopped: the QMX is no longer on USB. Reconnecting when it is back – then run the restore again.'); await portLost('during restore'); switchTab('log'); }
+    else { logErr('Restore failed: ' + e.message); toast('Restore failed: ' + e.message, true); }
   } finally {
+    jobStep = null;
     busy = false;
-    setConnected('connected');
-    btnBackup.disabled = false;
+    setConnected(port ? 'connected' : 'disconnected');
+    btnBackup.disabled = !port;
     btnRestoreFile.disabled = false;
     await hideLoading();
     setTimeout(hideProgress, 3000);
@@ -2546,6 +2728,7 @@ btnWriteEdits.addEventListener('click', async () => {
   for (let i = 0; i < items.length; i++) {
     const it = items[i];
     setProgress(Math.round(100 * i / items.length), it.label);
+    setJobStep('writing', it.label, it.el.dataset.path || it.el.dataset.setpath || '', it.expected);
     try {
       await cat(it.setCmd, true, 30);
       await delay(cmdDelay);
@@ -2577,9 +2760,11 @@ btnWriteEdits.addEventListener('click', async () => {
         log(`✗ ${it.label}: wrote "${exp}", read back "${got || '(no response)'}"`, 'log-err'); fail++;
       }
     } catch (e) {
+      if (e.stalled || isLost(e)) { reportJobCrash(e.stalled ? 'stopped answering' : 'left USB'); fail++; await portLost(e.stalled ? 'not answering' : 'while writing'); break; }
       log(`✗ ${it.label}: ${e.message}`, 'log-err'); fail++;
     }
   }
+  jobStep = null;
 
   setProgress(100, fail ? `Done — ${ok} written, ${fail} failed` : `Done — ${ok} written`);
   if (savedData) jsonArea.value = JSON.stringify(savedData, null, 2);
@@ -2587,7 +2772,7 @@ btnWriteEdits.addEventListener('click', async () => {
   toast(fail ? `${ok} written, ${fail} failed — see log` : `${ok} value(s) written ✓`, fail > 0);
   await hideLoading();
   setTimeout(hideProgress, 1500);
-  busy = false; setConnected('connected');
+  busy = false; setConnected(port ? 'connected' : 'disconnected');
 });
 
 // ═════════════════════════════════════════════
@@ -2690,7 +2875,7 @@ function fwRefreshBackupState() {
 
 document.getElementById('btn-fw').addEventListener('click', () => {
   fwRefreshBackupState();
-  document.getElementById('fw-release').disabled = !port;
+  fwRelSet(!port);
   document.getElementById('fw-auto').disabled = !radioConnected || busy || fwAutoRunning;
   document.getElementById('fw-term').disabled = !port || busy || fwTermRunning;
   if (!('showDirectoryPicker' in window)) {
@@ -2757,7 +2942,7 @@ function fwSetPayload(name, bytes) {
   fwWriteBtn.disabled = !('showDirectoryPicker' in window);
   fwDlBtn.disabled = false;
   log(`Firmware file ready: ${fwPayload.name} (${bytes.length} bytes${v ? ', version ' + v : ''})`);
-  if (!fwAskOn()) setTimeout(fwStreamlined, 0);
+  fwOfferStart();   // V35: streamlined mode offers a START button – choosing the file starts nothing
 }
 
 document.getElementById('fw-pick').addEventListener('click', () => { fwFileIn.value = ''; fwFileIn.click(); });
@@ -2797,11 +2982,17 @@ fwEntrySel.addEventListener('change', async () => {
   catch (e) { fwInfo.innerHTML = `<span class="fw-err">${escHtml(e.message)}</span>`; }
 });
 
+// V35: the Release button says when the port is already free (the automatic routes release it themselves)
+function fwRelSet(disabled) {
+  const b = document.getElementById('fw-release'), st = document.getElementById('fw-rel-state');
+  b.disabled = disabled;
+  st.innerHTML = port ? '' : '&nbsp; ✓ The serial port is free – go on with b.';
+}
 document.getElementById('fw-release').addEventListener('click', async () => {
   if (!port) return;
   await closePort();
   setConnected('disconnected');
-  document.getElementById('fw-release').disabled = true;
+  fwRelSet(true);
   log('Serial port released for the firmware update');
   toast('Serial port released. Now start Update firmware on the QMX.');
 });
@@ -2944,8 +3135,8 @@ fwAutoBtn.addEventListener('click', async () => {
 
     if (unplugged) {
       await closePort();
-      setConnected('disconnected');
-      document.getElementById('fw-release').disabled = true;
+      setConnected('disconnected'); autoReconnect = true;   // V34: back by itself once the new firmware is running
+      fwRelSet(true);
       fwAutoMsg('<b>The QMX is in firmware update mode</b>, and the serial port was released. Continue with step 4.');
       log('QMX left CAT mode (port gone) — serial port released. Continue with step 4.');
       toast('QMX in firmware update mode — now write the firmware');
@@ -3357,8 +3548,8 @@ async function runTermUpdate(ask) {
       inTerminal = false;
       termTap = null;
       await closePort();
-      setConnected('disconnected');
-      document.getElementById('fw-release').disabled = true;
+      setConnected('disconnected'); autoReconnect = true;   // V34: back by itself once the new firmware is running
+      fwRelSet(true);
       fwTermMsg('<b>The QMX is in firmware update mode</b>, and the serial port was released.<br><b>If the QMX drive doesn\'t appear on the PC, switch the QMX off and on.</b> No TUNE press is needed on this route. Then continue with step 4.');
       log('QMX dropped its serial port — firmware update mode. Continue with step 4.');
       toast('QMX in firmware update mode — now write the firmware');
@@ -3398,13 +3589,33 @@ function fwAskOn() { return fwAskBox.checked; }
 function fwAskShow() {
   fwAskInfo.innerHTML = fwAskBox.checked
     ? 'The tool asks you before each step. Untick for the streamlined update: choose the firmware file and the tool backs up, puts the QMX into update mode and tells you when to restart it.'
-    : '<b>Streamlined:</b> choosing the firmware file starts the update after a countdown with a Stop button (5 s for a newer version, 10 s for an older or the same version). The tool first reads and saves a backup, then goes through the terminal menu and answers Y. All safety checks still apply — it stops on anything unexpected.';
+    : '<b>Streamlined:</b> choose the firmware file, then click the big <b>START UPDATE</b> button that appears. Choosing the file alone never starts anything. The tool first reads and saves a backup, then goes through the terminal menu and answers Y. All safety checks still apply — it stops on anything unexpected.';
 }
 try { fwAskBox.checked = localStorage.getItem('qmx-fw-ask') !== '0'; } catch (e) {}
 fwAskShow();
-fwAskBox.addEventListener('change', () => { try { localStorage.setItem('qmx-fw-ask', fwAskBox.checked ? '1' : '0'); } catch (e) {} fwAskShow(); });
+fwAskBox.addEventListener('change', () => { try { localStorage.setItem('qmx-fw-ask', fwAskBox.checked ? '1' : '0'); } catch (e) {} fwAskShow(); fwOfferStart(); });
 document.getElementById('fw-go-stop').addEventListener('click', () => { fwGoCancel = true; fwTermCancel = true; });
-document.getElementById('fw-count-stop').addEventListener('click', () => { fwGoCancel = true; });
+document.getElementById('fw-count-stop').addEventListener('click', () => { document.getElementById('fw-count').style.display = 'none'; fwGoMsg('Not started. Nothing was done.'); });
+document.getElementById('fw-start').addEventListener('click', () => { document.getElementById('fw-count').style.display = 'none'; fwStreamlined(); });
+/** V35: in streamlined mode, show what would happen and a START UPDATE button. Nothing runs until it is clicked. */
+function fwOfferStart() {
+  const box = document.getElementById('fw-count');
+  box.style.display = 'none';
+  if (fwGoRunning || fwAskOn() || !fwPayload) return;
+  if (!port || !radioConnected) { fwGoMsg('Connect to the QMX first, then choose the file again.', 'fw-warn'); return; }
+  const v = fwVersionOf(fwPayload.name), cur = fwVersionOf(radioIdent?.fw);
+  if (!v) { fwGoMsg('The file name has no version number, so the streamlined update is not offered. Use the steps below.', 'fw-warn'); return; }
+  const kind = !cur ? 'update' : v > cur ? 'update' : v < cur ? 'downgrade' : 'reinstall';
+  const what = kind === 'update' ? `Ready to update the QMX from <b>${cur || '?'}</b> to <b>${v}</b>.`
+             : kind === 'downgrade' ? `<span class="fw-warn"><b>This is a DOWNGRADE</b> from <b>${cur}</b> to the older <b>${v}</b>.</span>`
+             : `<span class="fw-warn"><b>Re-installing the same version</b> (${v}).</span>`;
+  const col = kind === 'update' ? 'var(--glow)' : 'var(--warn)';
+  box.style.borderColor = col;
+  document.getElementById('fw-count-what').innerHTML = what + ' The tool backs up, then puts the QMX into update mode.';
+  fwGoMsg('');
+  box.style.display = 'flex';
+  document.getElementById('fw-box').scrollTo({ top: 0, behavior: 'smooth' });
+}
 function fwGoMsg(html, cls = '') { fwGoSt.innerHTML = cls ? `<span class="${cls}">${html}</span>` : html; }
 let fwGoReadStart = 0, fwProgLast = 0, fwProgHideT = null;
 // V33: shows ANY settings read in the Firmware Update window (streamlined backup or Read All Parameters)
@@ -3439,28 +3650,12 @@ async function fwStreamlined() {
   const v = fwVersionOf(fwPayload.name), cur = fwVersionOf(radioIdent?.fw);
   if (!v) { fwGoMsg('The file name has no version number, so the tool won\'t start by itself. Use the steps below.', 'fw-warn'); return; }
   const kind = !cur ? 'update' : v > cur ? 'update' : v < cur ? 'downgrade' : 'reinstall';
-  const waitS = kind === 'update' ? 5 : 10;
   const what = kind === 'update' ? `Updating the QMX from <b>${cur || '?'}</b> to <b>${v}</b>.`
              : kind === 'downgrade' ? `<span class="fw-warn"><b>This is a DOWNGRADE</b> from <b>${cur}</b> to the older <b>${v}</b>.</span>`
              : `<span class="fw-warn"><b>Re-installing the same version</b> (${v}).</span>`;
 
   fwGoRunning = true; fwGoCancel = false; fwGoRow.style.display = '';
   try {
-    const cBox = document.getElementById('fw-count'), cNum = document.getElementById('fw-count-num');
-    const col = kind === 'update' ? 'var(--glow)' : 'var(--warn)';
-    cBox.style.borderColor = col; cNum.style.color = col;
-    document.getElementById('fw-count-what').innerHTML = what;
-    cBox.style.display = 'flex';
-    document.getElementById('fw-box').scrollTo({ top: 0, behavior: 'smooth' });
-    try {
-      for (let k = waitS; k > 0; k--) {
-        cNum.textContent = k;
-        fwGoMsg(`${what} Starting in ${k} s… Click STOP at the top of this window if this isn't what you want.`);
-        for (let q = 0; q < 10 && !fwGoCancel; q++) await delay(100);   // Stop reacts within 0.1 s
-        if (fwGoCancel) { fwGoMsg('Stopped. Nothing was done.'); return; }
-      }
-    } finally { cBox.style.display = 'none'; }
-
     // 1. Backup: read everything and save it as JSON
     fwGoMsg('<b>Step 1 of 3: reading all settings for the backup.</b> This takes a minute or two — the bar at the top of this window shows progress. Nothing is written to the radio.');
     const before = savedData;
