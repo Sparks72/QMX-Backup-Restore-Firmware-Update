@@ -2634,7 +2634,9 @@ function renderData(b) {
     <div class="data-group-title">Menu Items (${menuItems.length} entries)</div>
     <table class="data-table">`;
   for (const item of menuItems) {
-    const valHtml = item.unavailable || item.value === null
+    const valHtml = item.leftOut
+      ? `<span class="val-unavail">—</span><span class="tag-unavail" title="Not read, because reading or writing it can crash the QMX (see the box under Restore)">left out – can crash the QMX</span>`
+      : item.unavailable || item.value === null
       ? `<span class="val-unavail">—</span><span class="tag-unavail">n/a</span>`
       : `<input class="val-edit" data-cat="menu" data-setpath="${escHtml(item.setPath || item.namedPath || '')}" data-indexpath="${escHtml(item.indexPath || item.path || '')}" data-orig="${escHtml(item.value)}" value="${escHtml(item.value)}">`;
     const displayPath = item.namedPath || item.path || '';
